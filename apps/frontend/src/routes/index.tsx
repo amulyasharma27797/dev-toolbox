@@ -5,6 +5,11 @@ import { DashboardPage } from "@/pages/DashboardPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { Base64Page } from "@/pages/tools/Base64Page";
+import { JsonFormatterPage } from "@/pages/tools/JsonFormatterPage";
+import { JwtDecoderPage } from "@/pages/tools/JwtDecoderPage";
+import { RegexTesterPage } from "@/pages/tools/RegexTesterPage";
+import { UuidGeneratorPage } from "@/pages/tools/UuidGeneratorPage";
 import { ProtectedRoute, PublicRoute } from "@/routes/ProtectedRoute";
 
 export const router = createBrowserRouter([
@@ -16,23 +21,11 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <DashboardPage /> },
           { path: "history", element: <PlaceholderPage title="History" /> },
-          {
-            path: "tools/json-formatter",
-            element: <PlaceholderPage title="JSON Formatter" />,
-          },
-          {
-            path: "tools/jwt-decoder",
-            element: <PlaceholderPage title="JWT Decoder" />,
-          },
-          { path: "tools/base64", element: <PlaceholderPage title="Base64" /> },
-          {
-            path: "tools/regex-tester",
-            element: <PlaceholderPage title="Regex Tester" />,
-          },
-          {
-            path: "tools/uuid-generator",
-            element: <PlaceholderPage title="UUID Generator" />,
-          },
+          { path: "tools/json-formatter", element: <JsonFormatterPage /> },
+          { path: "tools/jwt-decoder", element: <JwtDecoderPage /> },
+          { path: "tools/base64", element: <Base64Page /> },
+          { path: "tools/regex-tester", element: <RegexTesterPage /> },
+          { path: "tools/uuid-generator", element: <UuidGeneratorPage /> },
         ],
       },
     ],
