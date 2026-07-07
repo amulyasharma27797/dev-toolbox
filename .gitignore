@@ -31,6 +31,7 @@ htmlcov/
 node_modules/
 dist/
 dist-ssr/
+.vite/
 *.local
 .npm
 .yarn/cache
