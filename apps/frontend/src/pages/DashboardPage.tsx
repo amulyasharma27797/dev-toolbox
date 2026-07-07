@@ -30,7 +30,7 @@ export function DashboardPage() {
         <CardHeader>
           <CardTitle>Quick links</CardTitle>
           <CardDescription>
-            Tool pages are placeholders until Phase 5 — navigation and layout are wired now.
+            Tool pages are live in Phase 5. History arrives in Phase 6.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
