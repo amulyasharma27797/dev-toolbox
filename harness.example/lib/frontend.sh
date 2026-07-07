@@ -48,6 +48,7 @@ harness_frontend_up() {
   (
     cd "$fe_dir"
     export VITE_API_BASE_URL="${VITE_API_BASE_URL:-http://localhost:8000/api/v1}"
+    export VITE_DEV_API_PROXY="http://localhost:${BACKEND_PORT:-8000}"
     nohup npm run dev -- --host "$host" --port "$port" $strict_flag \
       >"$HARNESS_LOG_DIR/frontend.log" 2>&1 &
     echo $! >"$HARNESS_PID_DIR/frontend.pid"

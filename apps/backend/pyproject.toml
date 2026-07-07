@@ -34,3 +34,6 @@ line-ending = "auto"
 testpaths = ["tests"]
 asyncio_mode = "auto"
 pythonpath = ["."]
+markers = [
+    "integration: tests requiring PostgreSQL",
+]

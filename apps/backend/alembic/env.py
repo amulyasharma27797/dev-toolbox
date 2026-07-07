@@ -6,6 +6,10 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from app.core.config import settings
+from app.models import Base  # noqa: F401 — registers model metadata
+from app.models.session import UserSession  # noqa: F401
+from app.models.tool_history import ToolHistory  # noqa: F401
+from app.models.user import User  # noqa: F401
 
 config = context.config
 
@@ -14,7 +18,7 @@ if config.config_file_name is not None:
 
 config.set_main_option("sqlalchemy.url", settings.database_url)
 
-target_metadata = None
+target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:

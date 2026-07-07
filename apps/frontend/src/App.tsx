@@ -4,14 +4,32 @@ import { Button } from "@/components/ui/button";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
+function getApiDocsUrl(apiBase: string): string {
+  const configured = import.meta.env.VITE_API_DOCS_URL;
+  if (configured) {
+    return configured;
+  }
+  if (apiBase.startsWith("http")) {
+    return apiBase.replace(/\/api\/v1\/?$/, "/docs");
+  }
+  return "/docs";
+}
+
+const API_DOCS_URL = getApiDocsUrl(API_BASE);
+
+type HealthResponse =
+  | { success: boolean; data?: { status?: string } }
+  | { status?: string };
+
 export default function App() {
   const [apiStatus, setApiStatus] = useState<"loading" | "ok" | "error">("loading");
 
   useEffect(() => {
     fetch(`${API_BASE}/health`)
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error("not ok"))))
-      .then((data: { status?: string }) => {
-        setApiStatus(data.status === "ok" ? "ok" : "error");
+      .then((body: HealthResponse) => {
+        const status = "data" in body ? body.data?.status : body.status;
+        setApiStatus(status === "ok" ? "ok" : "error");
       })
       .catch(() => setApiStatus("error"));
   }, []);
@@ -35,7 +53,7 @@ export default function App() {
         </p>
       </div>
 
-      <Button variant="outline" onClick={() => window.open("/docs", "_blank")}>
+      <Button variant="outline" onClick={() => window.open(API_DOCS_URL, "_blank")}>
         Open API docs
       </Button>
     </main>
