@@ -1,0 +1,48 @@
+---
+description: FastAPI clean architecture — routers, services, repositories, models
+globs: apps/backend/**/*.py
+alwaysApply: false
+---
+
+# Backend Architecture
+
+## Layering (strict)
+
+```
+routers → services → repositories → models
+```
+
+| Layer | Responsibility | Must NOT |
+|-------|----------------|----------|
+| `api/routers/` | HTTP, status codes, deps | Business logic, raw SQL |
+| `services/` | Business logic, orchestration | FastAPI imports, HTTP details |
+| `repositories/` | DB queries via SQLAlchemy | Business rules |
+| `models/` | SQLAlchemy ORM definitions | Logic |
+| `schemas/` | Pydantic request/response DTOs | DB access |
+
+## API responses
+
+Always use the envelope from `core/responses.py`:
+
+```python
+# ✅ GOOD
+return success_response(data=user_out)
+
+# ❌ BAD — raw dict, inconsistent shape
+return {"user": user}
+```
+
+## Config and secrets
+
+- Settings via `pydantic-settings` in `core/config.py`
+- Never hardcode secrets; read from env
+
+## Dependencies
+
+- pip + pinned `requirements.txt` (no Poetry)
+- Local dev: `python -m venv .venv` in `apps/backend/`
+
+## Migrations
+
+- All schema changes via Alembic — never manual DDL in application code
+- Models change → new migration in `alembic/versions/`

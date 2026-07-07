@@ -1,0 +1,67 @@
+---
+description: Dev Toolbox monorepo context, senior engineering standards, and phased delivery
+alwaysApply: true
+---
+
+# Dev Toolbox — Project Overview
+
+Act as a **senior software engineer**. Quality, security, and maintainability matter more than speed.
+
+## Before any code change
+
+1. **Understand the codebase first** — read relevant files (routers, services, components, tests) before editing. Do not guess at structure or conventions.
+2. **Reuse existing utilities** — search for similar patterns before adding new abstractions.
+3. **Keep changes minimal** — smallest diff that solves the request; no drive-by refactors.
+4. **One phase at a time** — follow the implementation plan (Phases 1–7). Do not skip ahead.
+5. **Match existing conventions** — naming, folder layout, formatting, error handling.
+6. **Prefer composition over duplication** — extend existing modules; preserve backward compatibility unless instructed otherwise.
+
+## Monorepo layout
+
+```
+apps/frontend/   React + Vite + TypeScript + Tailwind + shadcn/ui
+apps/backend/    FastAPI + SQLAlchemy + Alembic + Pydantic
+docker/          Postgres init scripts
+docker-compose.yml
+```
+
+**Primary entry point:** `docker compose up --build`
+
+## Stack summary
+
+| Layer | Tech |
+|-------|------|
+| Frontend | React, Vite, TS, Tailwind, shadcn/ui, React Router, TanStack Query |
+| Backend | FastAPI, SQLAlchemy, Alembic, Pydantic, pip + venv |
+| Database | PostgreSQL |
+| Auth | JWT access token + DB-backed refresh sessions (httpOnly cookie) |
+| Infra | Docker Compose |
+
+## Phased delivery
+
+| Phase | Focus |
+|-------|-------|
+| 1 | Monorepo + Docker |
+| 2 | Backend + DB |
+| 3 | Auth |
+| 4 | Frontend shell |
+| 5 | Developer tools |
+| 6 | History |
+| 7 | Polish + testing + CI |
+
+**Phase gate:** Each phase requires thorough testing (lint + automated + smoke + manual + regression) before the next phase begins. See `phase-verification` skill.
+
+## Git workflow
+
+- Branch: `cursor/<ticket>-<summary>`
+- Never push directly to `main` or release branches
+- Use Conventional Commits (see `.cursor/skills/git-commit-messages/`)
+- Run `./scripts/lint.sh` before every commit; install hooks: `./scripts/install-git-hooks.sh`
+
+## After writing code
+
+- Explain **what** changed and **why**
+- List **affected files**
+- Flag **edge cases** and **security** implications
+- Add or update **tests** when behavior changes
+- State if tests were not run and why

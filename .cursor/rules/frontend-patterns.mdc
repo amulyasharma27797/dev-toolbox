@@ -1,0 +1,41 @@
+---
+description: React, TanStack Query, shadcn/ui, and routing conventions
+globs: apps/frontend/**/*.{ts,tsx}
+alwaysApply: false
+---
+
+# Frontend Patterns
+
+## Structure
+
+- **Pages** in `src/pages/` — route-level components only
+- **API** in `src/api/` — fetch client + TanStack Query hooks
+- **Components** in `src/components/` — reusable UI; `ui/` for shadcn primitives
+- **No raw `fetch` in components** — use hooks from `src/api/`
+
+## Data fetching
+
+```tsx
+// ✅ GOOD — mutation in api layer, used in page
+const { mutate } = useJsonFormat();
+
+// ❌ BAD — fetch inline in component
+const res = await fetch('/api/v1/tools/json', { ... });
+```
+
+## UI
+
+- Use shadcn/ui + Tailwind; do not reinvent Button, Input, Card, etc.
+- Dark mode via `ThemeProvider` — `class` strategy on `<html>`
+- Forms: `react-hook-form` + `zod` validation
+
+## Routing
+
+- Public: `/login`, `/register`
+- Protected: `/`, `/tools/*`, `/history` — wrap with `ProtectedRoute`
+- Auth state: access token in memory; refresh via httpOnly cookie
+
+## Responsive layout
+
+- `AppShell` + collapsible `Sidebar` on mobile
+- Tool pages: split input/output panels, copy-to-clipboard, loading states
