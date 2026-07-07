@@ -2,8 +2,8 @@ import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { DashboardPage } from "@/pages/DashboardPage";
+import { HistoryPage } from "@/pages/HistoryPage";
 import { LoginPage } from "@/pages/LoginPage";
-import { PlaceholderPage } from "@/pages/PlaceholderPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { Base64Page } from "@/pages/tools/Base64Page";
 import { JsonFormatterPage } from "@/pages/tools/JsonFormatterPage";
@@ -20,7 +20,7 @@ export const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { index: true, element: <DashboardPage /> },
-          { path: "history", element: <PlaceholderPage title="History" /> },
+          { path: "history", element: <HistoryPage /> },
           { path: "tools/json-formatter", element: <JsonFormatterPage /> },
           { path: "tools/jwt-decoder", element: <JwtDecoderPage /> },
           { path: "tools/base64", element: <Base64Page /> },

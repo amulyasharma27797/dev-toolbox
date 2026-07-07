@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { getApiDocsUrl } from "@/api/client";
+import { RecentHistoryWidget } from "@/components/history/RecentHistoryWidget";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
@@ -29,9 +30,7 @@ export function DashboardPage() {
       <Card>
         <CardHeader>
           <CardTitle>Quick links</CardTitle>
-          <CardDescription>
-            Tool pages are live in Phase 5. History arrives in Phase 6.
-          </CardDescription>
+          <CardDescription>Jump straight into your developer utilities.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-2">
           {quickLinks.map((link) => (
@@ -44,6 +43,8 @@ export function DashboardPage() {
           </Button>
         </CardContent>
       </Card>
+
+      <RecentHistoryWidget />
     </div>
   );
 }

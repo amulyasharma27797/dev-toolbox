@@ -39,6 +39,22 @@ export async function parseEnvelope<T>(response: Response): Promise<T> {
   return body.data;
 }
 
+export async function parseEnvelopeWithMeta<T>(
+  response: Response,
+): Promise<{ data: T; meta: Record<string, unknown> | null }> {
+  const body = (await response.json()) as ApiEnvelope<T>;
+
+  if (!response.ok || !body.success || body.data === null) {
+    throw new ApiError(
+      body.error?.code ?? "request_failed",
+      body.error?.message ?? "Request failed",
+      response.status,
+    );
+  }
+
+  return { data: body.data, meta: body.meta ?? null };
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
