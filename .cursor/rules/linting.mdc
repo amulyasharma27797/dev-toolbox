@@ -1,0 +1,36 @@
+---
+description: Ruff and ESLint requirements — run before commit and push
+alwaysApply: true
+---
+
+# Linting
+
+## Tools
+
+| Language | Tool | Config |
+|----------|------|--------|
+| Python | Ruff (lint + format) | `apps/backend/pyproject.toml` |
+| TypeScript/JS | ESLint | `apps/frontend/eslint.config.js` |
+
+## Before commit or push
+
+1. Run `./scripts/lint.sh` — must exit 0
+2. Fix failures before staging commit messages or pushing
+
+## Scripts
+
+- `./scripts/lint.sh` — full monorepo lint (pre-push)
+- `./scripts/lint-staged.sh` — staged files only (pre-commit)
+- `./scripts/install-git-hooks.sh` — install automatic hooks
+
+## Git hooks
+
+`pre-commit` → lint-staged · `pre-push` → full lint
+
+Install after clone: `./scripts/install-git-hooks.sh`
+
+## Skills
+
+- `lint-checks` — combined gate before commit/push
+- `ruff-lint` — Python fixes
+- `eslint-check` — frontend fixes

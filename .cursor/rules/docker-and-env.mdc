@@ -1,0 +1,41 @@
+---
+description: Docker Compose, Dockerfiles, and environment variable handling
+globs: docker/**,docker-compose.yml,**/Dockerfile,.env*,apps/backend/entrypoint.sh
+alwaysApply: false
+---
+
+# Docker and Environment
+
+## Docker-first
+
+- Production-like stack: `docker compose up --build` (full stack, Phase 1+)
+- Local integration testing: `./harness up` (native BE/FE + Docker Postgres)
+- Install harness once: `./harness.example/install.sh` → gitignored `./harness`
+
+## Backend startup (`entrypoint.sh`)
+
+1. Wait for Postgres (`pg_isready`)
+2. `alembic upgrade head`
+3. `uvicorn app.main:app --host 0.0.0.0 --port 8000`
+
+## Frontend
+
+- Multi-stage build: Node build → nginx alpine
+- nginx proxies `/api` → `http://backend:8000`
+
+## Environment variables
+
+- Document all vars in `.env.example`
+- **Never commit `.env`** or secrets to code, tests, or logs
+- Backend: `DATABASE_URL`, `JWT_SECRET`, `JWT_ACCESS_EXPIRE_MINUTES`, `JWT_REFRESH_EXPIRE_DAYS`, `CORS_ORIGINS`
+- Frontend build: `VITE_API_BASE_URL=/api/v1`
+
+## Dependencies
+
+- Pin versions: `requirements.txt` (`==`), `package.json` lockfile
+- Docker: `pip install -r requirements.txt` (no venv in container)
+- Local backend: `python -m venv .venv` + pip
+
+## Volumes
+
+- `postgres_data` for persistent DB storage

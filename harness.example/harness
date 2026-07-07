@@ -1,0 +1,269 @@
+#!/usr/bin/env bash
+# Dev Toolbox local development harness
+# Run BE + FE together for local integration testing.
+set -euo pipefail
+
+HARNESS_CMD="${1:-help}"
+shift || true
+
+# Resolve repo root whether invoked as ./harness or harness.example/harness
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [[ -L "$SCRIPT_PATH" ]]; do
+  SCRIPT_PATH="$(readlink -f "$SCRIPT_PATH")"
+done
+SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+
+if [[ "$(basename "$SCRIPT_DIR")" == "harness.example" ]]; then
+  REPO_ROOT="$(dirname "$SCRIPT_DIR")"
+  LIB_DIR="$SCRIPT_DIR/lib"
+  TEMPLATE_DIR="$SCRIPT_DIR"
+else
+  REPO_ROOT="$SCRIPT_DIR"
+  LIB_DIR="$REPO_ROOT/harness.example/lib"
+  TEMPLATE_DIR="$REPO_ROOT/harness.example"
+fi
+
+# shellcheck source=lib/common.sh
+source "$LIB_DIR/common.sh"
+harness_resolve_paths
+harness_init_dirs
+
+# shellcheck source=lib/postgres.sh
+source "$LIB_DIR/postgres.sh"
+# shellcheck source=lib/backend.sh
+source "$LIB_DIR/backend.sh"
+# shellcheck source=lib/frontend.sh
+source "$LIB_DIR/frontend.sh"
+# shellcheck source=lib/smoke.sh
+source "$LIB_DIR/smoke.sh"
+
+harness_usage() {
+  cat <<'EOF'
+Dev Toolbox harness — local BE + FE orchestration
+
+Usage: ./harness <command> [options]
+
+Commands:
+  install              Link ./harness and initialize .harness/ state (first-time setup)
+  up [--preset NAME]   Start postgres, backend, and frontend
+  down                 Stop backend, frontend, and postgres
+  restart [be|fe|all]  Restart services (default: all)
+  rebuild [be|fe|all]  Reinstall dependencies and restart (default: all)
+  smoke                Run HTTP smoke tests against running stack
+  status               Show running services and active preset
+  logs [be|fe|postgres|all]
+  preset list          List available presets
+  preset use <name>    Set active preset
+  preset show [name]   Show preset configuration
+  fe <action>          Frontend lifecycle: start|stop|restart|rebuild|logs|status
+  lint                 Run Ruff + ESLint (same as ./scripts/lint.sh)
+  help                 Show this help
+
+Presets (harness.example/presets/, copied to .harness/presets/):
+  default   Native BE + FE, Docker Postgres, smoke on up
+  rebuild   Reinstall deps before up
+  fe-hot    Frontend-focused Vite preset
+
+Local state (gitignored): .harness/ — PIDs, logs, active preset, local preset overrides
+EOF
+}
+
+harness_cmd_up() {
+  local preset=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --preset)
+        preset="$2"
+        shift 2
+        ;;
+      *)
+        harness_err "unknown option: $1"
+        exit 1
+        ;;
+    esac
+  done
+
+  [[ -n "$preset" ]] && echo "$preset" >"$HARNESS_ACTIVE_PRESET_FILE"
+  harness_ensure_env
+  harness_load_env_files "$(cat "$HARNESS_ACTIVE_PRESET_FILE")"
+
+  harness_log "using preset: $(cat "$HARNESS_ACTIVE_PRESET_FILE")"
+
+  if [[ "${REBUILD_ON_UP:-false}" == "true" ]]; then
+    harness_rebuild all
+  fi
+
+  harness_postgres_up
+
+  if [[ "${BACKEND_MODE:-native}" == "native" ]]; then
+    harness_backend_up || harness_log "backend start skipped or failed (scaffold may be pending)"
+  fi
+
+  if [[ "${FRONTEND_MODE:-native}" == "native" ]]; then
+    harness_frontend_up || harness_log "frontend start skipped or failed (scaffold may be pending)"
+  fi
+
+  if [[ "${RUN_SMOKE_ON_UP:-false}" == "true" ]]; then
+    sleep 2
+    harness_smoke_run || true
+  fi
+
+  harness_log "stack up — run './harness status' or './harness smoke'"
+}
+
+harness_cmd_down() {
+  harness_backend_down || true
+  harness_frontend_down || true
+  harness_postgres_down || true
+  harness_log "stack down"
+}
+
+harness_rebuild() {
+  local target="${1:-all}"
+  case "$target" in
+    be|backend)
+      harness_backend_rebuild
+      harness_backend_restart
+      ;;
+    fe|frontend)
+      harness_frontend_down || true
+      harness_frontend_rebuild
+      harness_frontend_up
+      ;;
+    all)
+      harness_backend_rebuild
+      harness_frontend_rebuild
+      harness_cmd_down
+      harness_cmd_up
+      ;;
+    *)
+      harness_err "unknown rebuild target: $target (be|fe|all)"
+      exit 1
+      ;;
+  esac
+}
+
+harness_cmd_restart() {
+  local target="${1:-all}"
+  case "$target" in
+    be|backend) harness_backend_restart ;;
+    fe|frontend) harness_frontend_restart ;;
+    all)
+      harness_backend_restart || true
+      harness_frontend_restart || true
+      ;;
+    *)
+      harness_err "unknown restart target: $target"
+      exit 1
+      ;;
+  esac
+}
+
+harness_cmd_status() {
+  harness_load_env_files "$(cat "$HARNESS_ACTIVE_PRESET_FILE")"
+  echo "Active preset: $(cat "$HARNESS_ACTIVE_PRESET_FILE")"
+  echo "Repo root:     $HARNESS_REPO_ROOT"
+  echo ""
+  for svc in backend frontend; do
+    if harness_is_running "$svc"; then
+      echo "  $svc: running (pid $(cat "$(harness_pid_file "$svc")"))"
+    else
+      echo "  $svc: stopped"
+    fi
+  done
+  if docker compose -f "$HARNESS_REPO_ROOT/docker-compose.yml" ps postgres 2>/dev/null | grep -q Up; then
+    echo "  postgres: running (docker)"
+  else
+    echo "  postgres: stopped"
+  fi
+}
+
+harness_cmd_logs() {
+  local target="${1:-all}"
+  case "$target" in
+    be|backend) harness_backend_logs ;;
+    fe|frontend) harness_frontend_logs ;;
+    postgres) harness_postgres_logs ;;
+    all)
+      harness_log "tailing backend + frontend logs (Ctrl+C to stop)"
+      tail -f "$HARNESS_LOG_DIR/backend.log" "$HARNESS_LOG_DIR/frontend.log"
+      ;;
+    *)
+      harness_err "unknown logs target: $target"
+      exit 1
+      ;;
+  esac
+}
+
+harness_cmd_preset() {
+  local sub="${1:-list}"
+  shift || true
+  case "$sub" in
+    list)
+      harness_log "available presets:"
+      for f in "$HARNESS_PRESETS_DIR/"*.env "$TEMPLATE_DIR/presets/"*.env; do
+        [[ -f "$f" ]] || continue
+        local name desc
+        name="$(basename "$f" .env)"
+        desc="$(grep -E '^DESCRIPTION=' "$f" | head -1 | cut -d= -f2- || true)"
+        local active=""
+        [[ "$(cat "$HARNESS_ACTIVE_PRESET_FILE")" == "$name" ]] && active=" (active)"
+        echo "  - $name$active${desc:+ — $desc}"
+      done
+      ;;
+    use)
+      local name="${1:-}"
+      [[ -n "$name" ]] || { harness_err "usage: preset use <name>"; exit 1; }
+      if [[ ! -f "$HARNESS_PRESETS_DIR/${name}.env" ]] && [[ ! -f "$TEMPLATE_DIR/presets/${name}.env" ]]; then
+        harness_err "preset not found: $name"
+        exit 1
+      fi
+      echo "$name" >"$HARNESS_ACTIVE_PRESET_FILE"
+      harness_log "active preset set to: $name"
+      ;;
+    show)
+      local name="${1:-$(cat "$HARNESS_ACTIVE_PRESET_FILE")}"
+      local f="$HARNESS_PRESETS_DIR/${name}.env"
+      [[ -f "$f" ]] || f="$TEMPLATE_DIR/presets/${name}.env"
+      cat "$f"
+      ;;
+    *)
+      harness_err "usage: preset list|use|show"
+      exit 1
+      ;;
+  esac
+}
+
+harness_cmd_install() {
+  local target="$REPO_ROOT/harness"
+  if [[ "$SCRIPT_DIR" == *harness.example ]]; then
+    ln -sf harness.example/harness "$target"
+    chmod +x "$TEMPLATE_DIR/harness"
+    harness_init_dirs
+    harness_log "installed ./harness -> harness.example/harness"
+    harness_log "local state directory: $HARNESS_STATE_DIR"
+  else
+    harness_log "./harness already present at repo root"
+    harness_init_dirs
+  fi
+}
+
+case "$HARNESS_CMD" in
+  install) harness_cmd_install ;;
+  up) harness_cmd_up "$@" ;;
+  down) harness_cmd_down ;;
+  restart) harness_cmd_restart "${1:-all}" ;;
+  rebuild) harness_rebuild "${1:-all}" ;;
+  smoke) harness_smoke_run ;;
+  status) harness_cmd_status ;;
+  logs) harness_cmd_logs "${1:-all}" ;;
+  preset) harness_cmd_preset "$@" ;;
+  fe) harness_fe_cmd "${1:-status}" ;;
+  lint) "$REPO_ROOT/scripts/lint.sh" ;;
+  help|-h|--help) harness_usage ;;
+  *)
+    harness_err "unknown command: $HARNESS_CMD"
+    harness_usage
+    exit 1
+    ;;
+esac

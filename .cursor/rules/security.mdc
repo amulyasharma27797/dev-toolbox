@@ -1,0 +1,36 @@
+---
+description: Security defaults for auth, data handling, and API hardening
+alwaysApply: true
+---
+
+# Security
+
+## Authentication
+
+- Access JWT: HS256, short TTL (~15 min), claims `sub`, `exp`, `type: access`
+- Refresh token: random 32-byte, **SHA-256 hash** stored in `sessions` table
+- Passwords: bcrypt via `passlib` — never store or log plaintext
+- Cookies: `HttpOnly`, `SameSite=Lax`, `Secure` in production
+
+## API hardening
+
+- CORS restricted to frontend origin only
+- All tool and history endpoints require Bearer auth
+- Validate all input with Pydantic schemas
+- Consistent 401/403 — no information leakage on auth failures
+
+## Data storage
+
+- Tool history: truncate input/output previews to 2 KB before persist
+- No secrets in `tool_history` metadata
+
+## Forbidden patterns
+
+- `eval`, unsafe deserialization, hardcoded credentials
+- Disabled TLS or permissive CORS (`*`) in production
+- Auth or validation bypasses
+- Logging tokens, passwords, or refresh cookies
+
+## On discovery
+
+Flag insecure code immediately and fix or recommend rotation if secrets were exposed.

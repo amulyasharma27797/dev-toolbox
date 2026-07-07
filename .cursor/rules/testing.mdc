@@ -1,0 +1,56 @@
+---
+description: pytest and Vitest standards — tests ship with features; thorough verification each phase
+globs: apps/backend/tests/**,apps/frontend/src/**/*.test.{ts,tsx},apps/frontend/src/test/**
+alwaysApply: false
+---
+
+# Testing
+
+Tests are written **in the same phase** as the feature — not deferred to Phase 7.
+
+## Phase completion gate (mandatory)
+
+**Each phase must be tested thoroughly before the next phase starts.**
+
+1. `./scripts/lint.sh` passes
+2. Phase automated tests pass (pytest + Vitest)
+3. `./harness smoke` passes (when stack is up)
+4. Manual exploratory testing of new features
+5. Regression check on prior-phase features
+6. Document results in PR (use `phase-verification` skill)
+
+## Backend (`pytest`)
+
+```
+tests/
+  unit/           # ToolService, security — no DB
+  integration/    # HTTP → DB via httpx.AsyncClient
+  conftest.py     # db_session, client, auth_headers fixtures
+```
+
+- Test DB: `devtoolbox_test` on Compose Postgres; rollback per test
+- Run: `cd apps/backend && pytest`
+- Coverage: `pytest --cov=app --cov-report=term-missing`
+
+## Frontend (`Vitest` + RTL)
+
+- Tests in `src/test/` and colocated `*.test.tsx`
+- Use `renderWithProviders()` — QueryClient, Router, ThemeProvider
+- **Mock API** — no real backend in component tests
+- Run: `cd apps/frontend && npm run test:ci`
+
+## When to add tests
+
+| Change | Required tests |
+|--------|----------------|
+| New endpoint | Integration test (happy path, 401, 422) |
+| Service logic | Unit test |
+| Auth flow | Integration test |
+| New page/guard | Component test |
+| Bug fix | Regression test |
+
+## Out of scope
+
+- Snapshot tests for shadcn primitives
+- Playwright E2E (manual Docker smoke test)
+- Testing third-party library internals
