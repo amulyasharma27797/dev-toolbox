@@ -2,6 +2,7 @@
 .env
 .env.local
 .env.*.local
+.github/git-credentials.local
 *.pem
 *.key
 
